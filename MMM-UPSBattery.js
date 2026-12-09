@@ -1,12 +1,12 @@
-/* MMM-UPSBattery — office display, Waveshare UPS HAT (E). Reworked 2026-11-20.
+/* MMM-UPSBattery — MagicMirror² widget for the Waveshare UPS HAT (E).
  *
  * Data comes from battery_reader.py (via node_helper.js) as JSON:
  *   percent, voltage (pack V), current (|mA|), power (W), charging, on_mains,
  *   minutes_to_full, minutes_to_empty, cells_mv[4], state, vbus_v, vbus_a, vbus_w
  *
- * Layout (top -> bottom, right-aligned, pinned bottom-right by config/custom.css):
+ * Layout (top -> bottom, right-aligned; optional fixed positioning: examples/custom.css):
  *   1. status pill (CHARGING / ON MAINS / ON BATTERY warning) + time to full / left
- *   1b. on battery only: "on battery for H:MM:SS", ticking every second (2026-12-09). The start
+ *   1b. on battery only: "on battery for H:MM:SS", ticking every second. The start
  *       time (on_battery_since) is kept by node_helper.js so reloads/restarts don't reset it;
  *       the 1 s tick rewrites only that text, so the card's CSS animations aren't restarted.
  *   2. metrics: pack V · signed A · W   |   IN <mains V · W>
@@ -14,6 +14,8 @@
  *   4. battery bar + percent
  */
 Module.register("MMM-UPSBattery", {
+  requiresVersion: "2.1.0",
+
   defaults: {
     updateInterval: 10000,
     // Fallback only (the UPS HAT (E) reports its own times). Its 4x 21700 5000 mAh cells are in SERIES
@@ -22,7 +24,7 @@ Module.register("MMM-UPSBattery", {
     cellEmptyMv: 3000,      // cell bar scale
     cellFullMv: 4200,
     cellWarnMv: 3350,       // amber below this
-    cellCritMv: 3150,       // red below this (= ups-lowbatt-shutdown threshold)
+    cellCritMv: 3150,       // red below this (a sensible low-battery shutdown point)
     spreadWarnMv: 150,      // amber when cells drift this far apart
     spreadCritMv: 250,      // red
   },

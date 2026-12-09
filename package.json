@@ -1,9 +1,25 @@
 {
   "name": "mmm-upsbattery",
-  "version": "1.1.0",
-  "description": "MagicMirror² module showing Waveshare UPS HAT (E) battery status (pack, cells, mains) with an on-battery timer",
+  "version": "1.2.0",
+  "description": "MagicMirror² module for the Waveshare UPS HAT (E): mains/battery status, pack and cell voltages, charge level, and a live on-battery timer",
   "main": "MMM-UPSBattery.js",
-  "keywords": ["magicmirror", "ups", "battery", "waveshare", "ups-hat-e", "raspberry-pi"],
+  "keywords": [
+    "magicmirror",
+    "ups",
+    "battery",
+    "waveshare",
+    "ups-hat-e",
+    "raspberry-pi",
+    "i2c"
+  ],
   "author": "miniboathead",
-  "license": "MIT"
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/miniboathead/MMM-UPSBattery.git"
+  },
+  "bugs": {
+    "url": "https://github.com/miniboathead/MMM-UPSBattery/issues"
+  },
+  "homepage": "https://github.com/miniboathead/MMM-UPSBattery#readme"
 }

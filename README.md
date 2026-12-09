@@ -1,13 +1,15 @@
 # MMM-UPSBattery
 
-A [MagicMirror²](https://magicmirror.builders/) module that shows the state of a
-**Waveshare UPS HAT (E)** on a Raspberry Pi: mains vs. battery, pack voltage/current/power,
-all four cells, and charge level. When the Pi drops to battery it shows a live
-**"ON BATTERY FOR H:MM:SS"** timer.
+A [MagicMirror²](https://magicmirror.builders/) module that shows a **Waveshare UPS HAT (E)**'s
+mains/battery state, pack and cell voltages, and charge level. While the Pi is on battery it also
+shows a live **"ON BATTERY FOR H:MM:SS"** timer.
 
 | On battery | On mains |
 |---|---|
-| ![on battery](examples/on-battery.png) | ![on mains](examples/on-mains.png) |
+| ![MMM-UPSBattery on battery](examples/screenshot-on-battery.png) | ![MMM-UPSBattery on mains](examples/screenshot-on-mains.png) |
+
+**Status:** maintained, in daily use on a Raspberry Pi 5 running MagicMirror² 2.36.
+**External APIs:** none. Everything is read locally from the HAT over I²C. No keys, no internet.
 
 ## What it shows
 
@@ -25,39 +27,89 @@ The card has four rows, right-aligned:
 
 On battery the whole card turns red. At ≤ 20 % it gets a stronger red tint.
 
-## Hardware
+## Requirements
 
-- Raspberry Pi (built on a Pi 5) with a **Waveshare UPS HAT (E)**: 4× 21700 in series,
-  5 V / 6 A out, USB-C PD in.
-- The HAT's MCU sits at **I²C address 0x2D on bus 1**. See the
+- A Raspberry Pi with a **Waveshare UPS HAT (E)**: 4× 21700 cells in series, 5 V / 6 A out,
+  USB-C PD in. Its MCU answers at **I²C address 0x2D on bus 1**. See the
+  [UPS HAT (E) wiki](https://www.waveshare.com/wiki/UPS_HAT_(E)) and its
   [register map](https://www.waveshare.com/wiki/UPS_HAT_(E)_Register).
-  16-bit values are little-endian, and battery current (0x22) is signed: **+ = charging**.
+- I²C enabled, and Python 3 with `smbus` (`python3-smbus`) or `smbus2`.
+- The user that runs MagicMirror² must be allowed to open `/dev/i2c-1` (the `i2c` group).
+- No npm packages are needed.
 
 ## Install
 
-```bash
-# I2C + Python SMBus
-sudo raspi-config nonint do_i2c 0          # or dtparam=i2c_arm=on in config.txt
-sudo apt-get install -y python3-smbus i2c-tools
-sudo usermod -aG i2c "$USER"               # the MagicMirror user must be able to open /dev/i2c-1
-i2cdetect -y 1                             # expect 2d
+**1. Turn on I²C and give MagicMirror²'s user access** (once per Pi):
 
-cd ~/MagicMirror/modules
-git clone https://github.com/miniboathead/mmm-upsbattery.git MMM-UPSBattery
-python3 MMM-UPSBattery/battery_reader.py   # should print one JSON line
+```bash
+sudo raspi-config nonint do_i2c 0
+sudo apt-get install -y python3-smbus i2c-tools
+sudo usermod -aG i2c "$USER"     # log out and back in (or reboot) for this to apply
+i2cdetect -y 1                   # the table should show 2d
 ```
 
-There are no npm dependencies.
+**2. Add the module to `~/MagicMirror/modules/`.** The folder **must be named
+`MMM-UPSBattery`**, or MagicMirror² won't load it. Pick one:
 
-### config.js
+- **Drag and drop:** download **`MMM-UPSBattery.zip`** from the
+  [latest release](https://github.com/miniboathead/MMM-UPSBattery/releases/latest) and unzip it into
+  `~/MagicMirror/modules/`. It already contains a correctly named `MMM-UPSBattery/` folder.
+  (GitHub's green **Code → Download ZIP** and the release's "Source code" zips unpack as
+  `MMM-UPSBattery-main` / `MMM-UPSBattery-x.y.z`. If you use one of those, rename the folder to
+  `MMM-UPSBattery`.)
+- **git:**
+
+  ```bash
+  cd ~/MagicMirror/modules
+  git clone https://github.com/miniboathead/MMM-UPSBattery.git
+  ```
+
+**3. Check that the reader works** (it should print one line of JSON):
+
+```bash
+python3 ~/MagicMirror/modules/MMM-UPSBattery/battery_reader.py
+```
+
+**4. Add it to `config/config.js`** (see [Configuration](#configuration)) and restart MagicMirror².
+
+## Update
+
+```bash
+cd ~/MagicMirror/modules/MMM-UPSBattery
+git pull
+```
+
+If you installed from the release zip, delete the `MMM-UPSBattery` folder and unzip the newer
+release in its place. Restart MagicMirror² after updating, because `node_helper.js` is only loaded
+at startup.
+
+## Configuration
+
+Minimal entry in `config/config.js`:
 
 ```js
 {
   module: "MMM-UPSBattery",
-  position: "bottom_bar",
+  position: "bottom_right",
+},
+```
+
+All options:
+
+```js
+{
+  module: "MMM-UPSBattery",
+  position: "bottom_right",
   config: {
-    updateInterval: 10000,
-  }
+    updateInterval: 10000,      // ms between HAT reads
+    batteryCapacityMah: 5000,   // fallback only, for time estimates (the HAT reports its own)
+    cellEmptyMv: 3000,          // cell level-bar scale
+    cellFullMv: 4200,
+    cellWarnMv: 3350,           // cell turns amber below this
+    cellCritMv: 3150,           // cell turns red below this
+    spreadWarnMv: 150,          // cell spread turns amber at this
+    spreadCritMv: 250,          // cell spread turns red at this
+  },
 },
 ```
 
@@ -69,44 +121,44 @@ There are no npm dependencies.
 | `cellWarnMv` / `cellCritMv` | `3350` / `3150` | amber / red cell thresholds |
 | `spreadWarnMv` / `spreadCritMv` | `150` / `250` | amber / red cell-spread thresholds |
 
-### Positioning
+### Optional: pin it to a screen corner
 
-The card's own stylesheet (`upsbattery.css`) only styles the card. Where it sits on screen
-comes from your `config/custom.css`. [`examples/custom.css`](examples/custom.css) pins it to
-the bottom-right. It also lifts a neighbouring module out of the way only while the card is in
-battery mode, using `body:has(.MMM-UPSBattery .ups-on-battery)`.
+Any normal position works out of the box. To float the card in the bottom-right corner
+regardless of other modules, add the rules in [`examples/custom.css`](examples/custom.css) to your
+`config/custom.css`. That file also shows how to nudge a neighbouring module out of the way only
+while the card is in battery mode, using `body:has(.MMM-UPSBattery .ups-on-battery)`.
 
 ## On-battery timer
 
 `node_helper.js` keeps track of when the outage started, so the clock survives a browser
-reload (F5, kiosk crash-reload) and a `pm2 restart`:
+reload (F5, kiosk crash-reload) and a MagicMirror² restart:
 
 - On the first reading with `on_mains: false`, it writes the time (epoch ms) to
-  `/home/dietpi/.ups-on-battery-since`.
+  `~/.ups-on-battery-since`.
 - On the first reading with `on_mains: true`, it deletes that file.
 - A failed reading leaves the file alone.
 - A start time older than 24 h is treated as stale, and the timer restarts from now.
 
+`~` is the home folder of the user running MagicMirror², kept outside the module folder so updates
+don't touch it. Override the path with the `UPS_STATE_FILE` environment variable.
+
 The front end ticks once a second by rewriting only the timer text. It doesn't call
 `updateDom`, so the card's pulse and charge animations don't restart.
 
-> The state-file path is hard-coded for a DietPi `dietpi` user. Change `STATE_FILE` /
-> `FAKE_FILE` at the top of `node_helper.js` for another setup.
-
 ## Testing without pulling the plug
 
-If `/home/dietpi/.ups-fake.json` exists, its JSON is merged over each real reading before
-the widget sees it:
+If `~/.ups-fake.json` exists (override with `UPS_FAKE_FILE`), its JSON is merged over each real
+reading before the widget sees it:
 
 ```bash
 echo '{"on_mains": false, "charging": false, "current": 1050, "minutes_to_empty": 640}' \
-  > /home/dietpi/.ups-fake.json
+  > ~/.ups-fake.json
 # ...watch the card go red and the timer count...
-rm /home/dietpi/.ups-fake.json        # mains "returns", timer clears
+rm ~/.ups-fake.json        # mains "returns", timer clears
 ```
 
-The fake only affects this widget. Anything else that reads the HAT directly, such as a
-low-battery shutdown service, still sees the real values. Remember to delete the file.
+Only this widget is fooled. Anything else that reads the HAT directly (a low-battery shutdown
+script, for example) still sees the real values. Remember to delete the file.
 
 ## Data format
 
@@ -122,6 +174,14 @@ low-battery shutdown service, still sees the real values. Remember to delete the
 `node_helper.js` adds `on_battery_since` (epoch ms or `null`). On a read error the script
 prints `{"error": "..."}` to stderr and exits 1, and the card shows the error.
 
+## Troubleshooting
+
+- **Card says `UPS: … Permission denied` / `No such file or directory: '/dev/i2c-1'`.** I²C is
+  off, or MagicMirror²'s user isn't in the `i2c` group. Redo Install step 1, then reboot.
+- **`ModuleNotFoundError: No module named 'smbus'`.** Run `sudo apt-get install python3-smbus`
+  (or `python3-smbus2`).
+- **The module doesn't appear at all.** Check that the folder is named exactly `MMM-UPSBattery`.
+
 ## License
 
-MIT
+MIT, see [LICENSE](LICENSE).

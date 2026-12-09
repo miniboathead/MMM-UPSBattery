@@ -1,38 +1,50 @@
 /* MMM-UPSBattery node helper.
  *
- * 2026-12-09: on-battery timer. The helper owns the moment the Pi went to battery so the
- * "on battery for" clock survives a browser reload (F5, kiosk crash reload) and a
- * `pm2 restart MagicMirror`. Stored as epoch ms in STATE_FILE, which lives outside the module
- * dir so it never ends up in the rebuild kit's custom-modules.tgz.
+ * On-battery timer: the helper owns the moment the Pi went to battery so the "on battery for"
+ * clock survives a browser reload (F5, kiosk crash reload) and a `pm2 restart MagicMirror`.
+ * Stored as epoch ms in STATE_FILE (default: ~/.ups-on-battery-since in the home folder of the
+ * user running MagicMirror; kept outside the module folder so module backups/updates skip it).
  *   - first reading with on_mains === false -> stamp "now" (if no valid stamp yet)
  *   - first reading with on_mains === true  -> clear the stamp
  *   - read/parse errors                     -> leave the stamp alone
  *   - stamp older than MAX_OUTAGE_MS        -> treat as stale, restart from now
  * The payload gains `on_battery_since` (epoch ms, or null).
  *
- * Widget-only test hook: if FAKE_FILE exists, its JSON is merged over the real reading before
- * anything else sees it (e.g. {"on_mains": false, "charging": false}). Only this widget is
- * fooled — ups-lowbatt-shutdown and ups-hat-e-remote read the HAT themselves. Delete it after.
+ * Widget-only test hook: if FAKE_FILE (default ~/.ups-fake.json) exists, its JSON is merged over
+ * the real reading before anything else sees it (e.g. {"on_mains": false, "charging": false}).
+ * Only this widget is fooled — anything else reading the HAT sees real values. Delete it after.
+ *
+ * Both paths can be overridden with the UPS_STATE_FILE / UPS_FAKE_FILE environment variables.
  */
 const NodeHelper = require("node_helper")
-const { exec } = require("child_process")
-const fs = require("fs")
-const path = require("path")
+const Log = require("logger")
+const { exec } = require("node:child_process")
+const fs = require("node:fs")
+const os = require("node:os")
+const path = require("node:path")
 
-const STATE_FILE = "/home/dietpi/.ups-on-battery-since"
-const FAKE_FILE = "/home/dietpi/.ups-fake.json"
+const STATE_FILE = process.env.UPS_STATE_FILE || path.join(os.homedir(), ".ups-on-battery-since")
+const FAKE_FILE = process.env.UPS_FAKE_FILE || path.join(os.homedir(), ".ups-fake.json")
 const MAX_OUTAGE_MS = 24 * 60 * 60 * 1000 // the 4S pack lasts ~11-14 h; anything older is stale
 
 module.exports = NodeHelper.create({
+  requiresVersion: "2.1.0",
+
   start() {
     this.onBatterySince = this.loadSince()
+    this.child = null
+  },
+
+  stop() {
+    // Don't leave a reader process behind when MagicMirror shuts down.
+    if (this.child) this.child.kill()
   },
 
   loadSince() {
     try {
       const v = parseInt(fs.readFileSync(STATE_FILE, "utf8").trim(), 10)
       return Number.isFinite(v) && v > 0 ? v : null
-    } catch (e) {
+    } catch {
       return null
     }
   },
@@ -42,7 +54,7 @@ module.exports = NodeHelper.create({
       if (v === null) fs.rmSync(STATE_FILE, { force: true })
       else fs.writeFileSync(STATE_FILE, `${v}\n`)
     } catch (e) {
-      console.error(`[MMM-UPSBattery] could not update ${STATE_FILE}: ${e.message}`)
+      Log.error(`[MMM-UPSBattery] could not update ${STATE_FILE}: ${e.message}`)
     }
   },
 
@@ -66,7 +78,7 @@ module.exports = NodeHelper.create({
   applyFake(data) {
     try {
       return Object.assign(data, JSON.parse(fs.readFileSync(FAKE_FILE, "utf8")))
-    } catch (e) {
+    } catch {
       return data // no fake file (normal) or unreadable
     }
   },
@@ -79,7 +91,9 @@ module.exports = NodeHelper.create({
 
   readBattery() {
     const script = path.join(__dirname, "battery_reader.py")
-    exec(`python3 "${script}"`, (err, stdout, stderr) => {
+    if (this.child) return // previous read still running (e.g. I2C bus busy); skip this tick
+    this.child = exec(`python3 "${script}"`, { timeout: 8000 }, (err, stdout, stderr) => {
+      this.child = null
       if (err) {
         this.sendSocketNotification("BATTERY_DATA", { error: stderr.trim() || err.message })
         return
@@ -87,7 +101,7 @@ module.exports = NodeHelper.create({
       let data
       try {
         data = JSON.parse(stdout.trim())
-      } catch (e) {
+      } catch {
         this.sendSocketNotification("BATTERY_DATA", { error: `Parse error: ${stdout.trim()}` })
         return
       }
