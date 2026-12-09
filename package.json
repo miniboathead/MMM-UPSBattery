@@ -1,0 +1,9 @@
+{
+  "name": "mmm-upsbattery",
+  "version": "1.1.0",
+  "description": "MagicMirror² module showing Waveshare UPS HAT (E) battery status (pack, cells, mains) with an on-battery timer",
+  "main": "MMM-UPSBattery.js",
+  "keywords": ["magicmirror", "ups", "battery", "waveshare", "ups-hat-e", "raspberry-pi"],
+  "author": "miniboathead",
+  "license": "MIT"
+}

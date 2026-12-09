@@ -1,0 +1,22 @@
+/* Excerpt of Pi1's /home/dietpi/MagicMirror/config/custom.css — the rules MMM-UPSBattery depends on.
+   Positioning lives here, not in upsbattery.css. */
+
+/* UPS Battery: pinned to the very bottom-right, independent of layout flow */
+.region.bottom.bar .module.MMM-UPSBattery {
+  position: fixed;
+  right: 15px;
+  bottom: 8px;
+  text-align: right;
+  width: 22%;
+  z-index: 50;
+}
+
+/* Daily Stoic clears the card: 70px on mains (abridged from the full rule)... */
+.region.bottom.right .module.MMM-DailyStoic {
+  margin: 0 0 70px auto !important;
+}
+
+/* ...and 90px only while on battery, when the card grows the "ON BATTERY FOR" row (2026-12-09) */
+body:has(.MMM-UPSBattery .ups-on-battery) .region.bottom.right .module.MMM-DailyStoic {
+  margin-bottom: 90px !important;
+}

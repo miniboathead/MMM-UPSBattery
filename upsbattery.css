@@ -1,0 +1,186 @@
+/* MMM-UPSBattery — reworked 2026-11-20 for the Waveshare UPS HAT (E).
+   Positioning (fixed bottom-right, width) lives in config/custom.css; this file is the card itself. */
+
+.MMM-UPSBattery .ups-card {
+  --ups-ok: #5fd38d;
+  --ups-mid: #f5b942;
+  --ups-low: #ff5a52;
+  --ups-text: #f2f2f2;
+  --ups-muted: #8c8c8c;
+  --ups-line: rgba(255, 255, 255, 0.16);
+
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+  padding: 8px 10px 6px;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  color: var(--ups-text);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+  transition: background 0.4s ease, border-color 0.4s ease;
+}
+
+.MMM-UPSBattery .ups-row {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.MMM-UPSBattery i {
+  font-style: normal;
+  color: var(--ups-muted);
+  font-size: 0.8em;
+  letter-spacing: 0.04em;
+}
+
+/* 1. status ------------------------------------------------------------------------------- */
+.MMM-UPSBattery .ups-pill {
+  font-size: 0.55em;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  padding: 3px 9px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+.MMM-UPSBattery .ups-pill-charging { color: #0b1a10; background: var(--ups-ok); }
+.MMM-UPSBattery .ups-pill-mains    { color: var(--ups-ok); background: rgba(95, 211, 141, 0.14); border: 1px solid rgba(95, 211, 141, 0.45); }
+.MMM-UPSBattery .ups-pill-battery  { color: #fff; background: var(--ups-low); animation: ups-pulse 2s ease-in-out infinite; }
+.MMM-UPSBattery .ups-time { font-size: 0.62em; color: var(--ups-text); }
+
+/* 1b. on-battery timer (2026-12-09): sits right under the pill while running from the battery */
+.MMM-UPSBattery .ups-elapsed { font-size: 0.6em; gap: 8px; margin-top: -2px; }
+.MMM-UPSBattery .ups-elapsed i { letter-spacing: 0.1em; }
+.MMM-UPSBattery .ups-elapsed-val { font-weight: 700; color: #ffb3ae; min-width: 4.2em; text-align: right; }
+
+@keyframes ups-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(255, 90, 82, 0.55); }
+  50%      { box-shadow: 0 0 0 6px rgba(255, 90, 82, 0); }
+}
+
+/* the whole card warns when the Pi is running from the battery */
+.MMM-UPSBattery .ups-on-battery {
+  background: rgba(255, 90, 82, 0.10);
+  border-color: rgba(255, 90, 82, 0.55);
+}
+.MMM-UPSBattery .ups-critical { background: rgba(255, 90, 82, 0.22); }
+
+/* 2. metrics ------------------------------------------------------------------------------ */
+.MMM-UPSBattery .ups-metrics { font-size: 0.6em; gap: 12px; }
+.MMM-UPSBattery .ups-metric b { font-weight: 600; margin-right: 2px; }
+.MMM-UPSBattery .ups-in b { margin-left: 4px; }
+.MMM-UPSBattery .ups-sep { width: 1px; height: 0.9em; background: var(--ups-line); }
+
+/* 3. cells -------------------------------------------------------------------------------- */
+.MMM-UPSBattery .ups-cells { gap: 6px; }
+.MMM-UPSBattery .ups-cell {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 7px 3px 5px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--ups-line);
+}
+.MMM-UPSBattery .ups-cell-bar {
+  position: relative;
+  width: 6px;
+  height: 18px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+}
+.MMM-UPSBattery .ups-cell-bar > span {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: var(--ups-ok);
+  border-radius: 2px;
+}
+.MMM-UPSBattery .ups-cell-txt { display: flex; flex-direction: column; align-items: flex-start; font-size: 0.56em; }
+.MMM-UPSBattery .ups-cell-txt i { font-size: 0.8em; }
+.MMM-UPSBattery .ups-cell-txt b { font-weight: 600; }
+.MMM-UPSBattery .ups-cell-warn { border-color: rgba(245, 185, 66, 0.6); }
+.MMM-UPSBattery .ups-cell-warn .ups-cell-bar > span { background: var(--ups-mid); }
+.MMM-UPSBattery .ups-cell-crit { border-color: rgba(255, 90, 82, 0.8); background: rgba(255, 90, 82, 0.12); }
+.MMM-UPSBattery .ups-cell-crit .ups-cell-bar > span { background: var(--ups-low); }
+
+.MMM-UPSBattery .ups-spread { font-size: 0.56em; padding-left: 2px; }
+.MMM-UPSBattery .ups-spread b { margin: 0 2px; font-weight: 600; }
+.MMM-UPSBattery .ups-spread-warn b { color: var(--ups-mid); }
+.MMM-UPSBattery .ups-spread-crit b { color: var(--ups-low); }
+
+/* 4. battery bar + percent -------------------------------------------------------------- */
+.MMM-UPSBattery .ups-bottom { gap: 10px; }
+.MMM-UPSBattery .ups-batt { display: flex; align-items: center; }
+.MMM-UPSBattery .ups-batt-tip {
+  width: 4px;
+  height: 12px;
+  margin-left: 2px;               /* + terminal on the right: the meter reads - -> + left to right */
+  border-radius: 0 3px 3px 0;
+  background: rgba(255, 255, 255, 0.75);
+}
+.MMM-UPSBattery .ups-batt-body {
+  width: 150px;
+  height: 22px;
+  padding: 3px;
+  box-sizing: border-box;
+  border-radius: 6px;
+  border: 2px solid rgba(255, 255, 255, 0.75);
+  background: rgba(255, 255, 255, 0.06);
+  display: flex;
+}
+.MMM-UPSBattery .ups-batt-fill {
+  position: relative;
+  height: 100%;
+  border-radius: 3px;
+  overflow: hidden;
+  transition: width 0.6s ease;
+}
+.MMM-UPSBattery .ups-batt-ok  .ups-batt-fill { background: linear-gradient(90deg, #3fbf73, var(--ups-ok)); }
+.MMM-UPSBattery .ups-batt-mid .ups-batt-fill { background: linear-gradient(90deg, #e09b1f, var(--ups-mid)); }
+.MMM-UPSBattery .ups-batt-low .ups-batt-fill { background: linear-gradient(90deg, #e03a33, var(--ups-low)); }
+
+/* Charging (made more obvious 2026-11-20): a bright light sweep travels along the fill toward the
+   + terminal (left -> right), the fill "breathes", and the battery outline glows green. Only while
+   charging; the bar is static when full on mains or when running on battery. */
+.MMM-UPSBattery .ups-batt-charging {
+  animation: ups-breathe 1.6s ease-in-out infinite;
+}
+.MMM-UPSBattery .ups-batt-charging::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 55%;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, 0.85) 50%, rgba(255, 255, 255, 0) 100%);
+  transform: translateX(-100%);
+  animation: ups-sweep 1.6s ease-in-out infinite;
+}
+@keyframes ups-sweep {
+  0%   { transform: translateX(-100%); }
+  80%  { transform: translateX(185%); }   /* 185% of a 55%-wide sweep = just past the fill's right edge */
+  100% { transform: translateX(185%); }   /* short pause before the next sweep */
+}
+@keyframes ups-breathe {
+  0%, 100% { filter: brightness(0.85); }
+  50%      { filter: brightness(1.2); }
+}
+.MMM-UPSBattery .ups-batt-is-charging .ups-batt-body {
+  border-color: var(--ups-ok);
+  animation: ups-glow 1.6s ease-in-out infinite;
+}
+.MMM-UPSBattery .ups-batt-is-charging .ups-batt-tip { background: var(--ups-ok); }
+@keyframes ups-glow {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(95, 211, 141, 0); }
+  50%      { box-shadow: 0 0 10px 2px rgba(95, 211, 141, 0.55); }
+}
+.MMM-UPSBattery .ups-pct { font-size: 1.3em; font-weight: 700; color: #fff; line-height: 1; }
+.MMM-UPSBattery .ups-pct small { font-size: 0.55em; font-weight: 600; color: var(--ups-muted); margin-left: 1px; }
+
+.MMM-UPSBattery .ups-muted { color: var(--ups-muted); font-size: 0.6em; }
+.MMM-UPSBattery .ups-error { color: var(--ups-low); font-size: 0.65em; }
